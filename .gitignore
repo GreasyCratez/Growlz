@@ -1,0 +1,13 @@
+build/
+dist/
+skins/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini
+
+release/
+
+# Local reference material
+briefs/

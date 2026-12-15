@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "growlz",
+  "kind": "effect",
+  "style": "distortion",
+  "family": "Drive",
+  "tags": ["amp-sim", "bass", "overdrive", "tube", "pedal-style", "eq", "saturation", "circuit-bent"],
+  "clap": ["audio-effect", "distortion", "stereo"],
+  "vst3": "Fx|Distortion"
+}
