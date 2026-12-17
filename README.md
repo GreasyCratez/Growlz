@@ -7,7 +7,7 @@ Tube-amp grit with the fundamental steered around the clipper, a blend back to t
 treble, and a presence control that adds the attack on its own. The speaker voice is part of the amp. Ours, on the
 deck: input trim, a tight corner, air, and a width that is exact dual-mono at zero.
 
-- uid `GYv8`, version 0.2.0 (skin only: 3D pedal, same sound and Q-Links), effect (stereo in / stereo out), BENT rev GC-77 (charcoal board, a speaker whose dust
+- uid `GYv8`, version 0.2.1 (Width fix; 0.2.0 was the 3D pedal skin), effect (stereo in / stereo out), BENT rev GC-77 (charcoal board, a speaker whose dust
   cap is a record).
 - Needs MPC OS 3.10.1 or later, with External Plugin Support on (Preferences → Enhancements (Beta) → Enable
   Enhancements and External Plugin Support). On the MPC Sample it runs as Knob FX (firmware 1.4.0 or later; MIDI
@@ -95,6 +95,7 @@ Built and tested offline on 2026-12-13: the DSP tests pass, the validator report
 
 ## Changes
 
+- 0.2.1: Width now makes real stereo from a mono source (opposite-polarity side from the 6.5 ms delayed mid; mono sum and level kept). Tested on an MPC Key 61 (2026-12-17).
 - 0.2.0: new 3D pedal skin. Sound and Q-Link map unchanged.
 - 0.1.0: first build.
 

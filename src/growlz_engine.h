@@ -247,8 +247,14 @@ public:
             if (dw_ >= kCap) dw_ = 0;
 
             const float w = width * 0.40f;
-            const float wideL = wetL * (1.f - w) + delR * w;
-            const float wideR = wetR * (1.f - w) + delL * w;
+            // Cross-feed (stereo input) plus an opposite-polarity side signal built from the 6.5 ms
+            // delayed mid (works on a mono input too: L gets +side, R gets -side, so L+R is unchanged
+            // and the pedal stays mono compatible). 1/sqrt(1+k^2) keeps the level.
+            const float k = width * 0.65f;
+            const float side = 0.5f * (delL + delR) * k;
+            const float nrm = 1.f / std::sqrt(1.f + k * k);
+            const float wideL = (wetL * (1.f - w) + delR * w + side) * nrm;
+            const float wideR = (wetR * (1.f - w) + delL * w - side) * nrm;
             const float oL = wideL * outGNow;
             const float oR = wideR * outGNow;
 
