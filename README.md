@@ -1,5 +1,7 @@
 # Growlz
 
+![Growlz](docs/screenshots/growlz.png)
+
 A bass preamp and direct box for Akai MPC standalones, modelled on the black-and-yellow bass driver DI (a GreasyCratez
 recreation: our own code and our own face, no brand, logo or product name of the original anywhere in the plugin).
 
