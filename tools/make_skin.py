@@ -13,6 +13,9 @@ The deck on the right is ours (it says so). Four Q-Link columns, top to bottom:
   OURS    Input, Tight, Air, Width
 The face knobs and switches are the same parameters, for touch. The lamp is Engage.
 
+0.2.2: the pedal page lies on the butcher-block desk (tools/chassis/desk.png, tools/desk_wood.py) with wood showing
+round the deck; the pedal is at 95 %. BENT is untouched.
+
 BENT is the circuit-bent board (tools/bent_board.py, tools/bent_spec.py).
 
 Usage: make_skin.py <build/params.json> <skins dir> [--preview <dir>]
@@ -178,6 +181,8 @@ def btn_box(name):
     rx, ry = abs(ex[0] - c[0]), abs(ey[1] - c[1])
     w = max(48, int(2 * rx) + 22)
     h = max(44, int(2 * ry) + 22)
+    if name == "Bass Shift":                   # the lamp sits close by: a 48 px cell that leans left, clear of it
+        return lamp_box()[0] + 4 - 48, int(round(c[1] - h / 2.0)), 48, h, rx, ry
     return int(round(c[0] - w / 2.0)), int(round(c[1] - h / 2.0)), w, h, rx, ry
 
 
@@ -189,7 +194,8 @@ def btn_img(name, on):
     if not on:
         return im
     big = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
-    cx, cy = w * SS / 2.0, h * SS / 2.0
+    c = ANCH["buttons"][name]["c"]
+    cx, cy = (c[0] - x0) * SS, (c[1] - y0) * SS
     ax, ay = rx * SS, ry * SS
     glow = Image.new("RGBA", big.size, (0, 0, 0, 0))
     ImageDraw.Draw(glow).ellipse([cx - ax * 1.12, cy - ay * 1.12, cx + ax * 1.12, cy + ay * 1.12], outline=rgba(YEL, 190), width=int(SS * 5))
@@ -280,10 +286,24 @@ def engage_button(on, w, h):
 # ------------------------------------------------------------------------------------------------------------------
 # The deck: right of the pedal. Four columns, identical cells, so the Q-Link frames share one top, one bottom, one gap.
 # ------------------------------------------------------------------------------------------------------------------
-PX, PY, PW, PH = 768, 8, 504, 612
-COL_X0, COL_PITCH, QPAD = 782, 122, 5
-CELL_W, CELL_H = 104, 118
-ROW_Y = [68, 192, 316, 440]
+MARGIN = 26                               # wood showing round the deck
+GAP = 22                                  # wood between the pedal and the deck
+
+
+def _pedal_right():
+    """The pedal's right-most solid pixel on the screen (its side jack), read off the plate."""
+    a = np.asarray(Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA"))[..., 3]
+    return int(np.where((a > 200).any(axis=0))[0].max())
+
+
+PX, PY = _pedal_right() + GAP, MARGIN
+PW, PH = W - MARGIN - PX, HT - 2 * MARGIN
+# Q-Link frames start 20 px inside the deck (6+ inside its printed border), 8 px apart
+QPAD = 5
+COL_PITCH = (PW - 40 + 8) // 4
+COL_X0 = PX + (PW - (4 * COL_PITCH - 8)) // 2
+CELL_W, CELL_H = COL_PITCH - 8 - 2 * QPAD, 114
+ROW_Y = [PY + 50 + 122 * i for i in range(4)]
 DK = 64
 COLS = [
     ("LEVEL", ["Level", "Blend", "Drive", "Engage"]),
@@ -390,7 +410,7 @@ def build_tui(defs):
     defs = dict(defs)
     defs.update(bdefs)
     tabs = [obj(("version", 1), ("tabName", "PEDAL"), ("fnKeyIndex", 0), ("fnKeySubIndex", 0),
-                ("componentDefinition", component_definition([], ch, "ff0e0e0d", bg_image="bg_pedal.png")),
+                ("componentDefinition", component_definition([], ch, "ff5e4330", bg_image="bg_pedal.png")),
                 ("qlinkBoundsData", [column_qrect(c) for c in range(4)])),
             obj(("version", 1), ("tabName", "BENT"), ("fnKeyIndex", 1), ("fnKeySubIndex", 0),
                 ("componentDefinition", component_definition([], bchildren, "ff0e0e0d", bg_image="bg_bent.png")),
@@ -473,26 +493,41 @@ def deck_panel(w, h, seed=9):
     return im
 
 
+def desk():
+    """Behind everything: the butcher-block desk, lit like the pedal (tools/chassis/desk.png, render_pedal.py --desk)."""
+    im = Image.open(os.path.join(CHASSIS, "desk.png")).convert("RGBA")
+    if im.size != (W, HT):
+        raise ValueError("tools/chassis/desk.png must be %dx%d" % (W, HT))
+    return im
+
+
+def lay_panel(im, pan, x, y):
+    """Lay the deck on the desk: a tight contact shadow and a wider soft one, thrown right and down like the pedal's."""
+    a = pan.getchannel("A")
+    for dx, dy, blur, alpha in ((2, 3, 2.5, 150), (7, 10, 13, 115)):
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.paste((18, 10, 4, alpha), (x + dx, y + dy), a)
+        im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
+    im.alpha_composite(pan, (x, y))
+
+
 def draw_pedal_tab():
     plate = Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA")
     if plate.size != (W, HT):
         raise ValueError("tools/chassis/pedal.png must be %dx%d" % (W, HT))
-    bg = plate.copy()
-    panel = deck_panel(PW, PH)
-    sh = Image.new("RGBA", (W, HT), (0, 0, 0, 0))
-    sh.paste((0, 0, 0, 190), (PX - 4, PY + 7), panel.getchannel("A"))
-    bg.alpha_composite(sh.filter(ImageFilter.GaussianBlur(9)))
-    bg.alpha_composite(panel, (PX, PY))
+    bg = desk()
+    bg.alpha_composite(plate)                    # before the deck: its shadow must not dim the deck's labels
+    lay_panel(bg, deck_panel(PW, PH), PX, PY)
     d = ImageDraw.Draw(bg, "RGBA")
-    tracked(d, PX + PW / 2, 34, "THE DECK", font(FONT_SEMI, 17), rgba(YEL), track=3)
-    d.line([(PX + 22, 48), (PX + PW - 22, 48)], fill=rgba(YEL, 160), width=1)
+    tracked(d, PX + PW / 2, PY + 26, "THE DECK", font(FONT_SEMI, 17), rgba(YEL), track=3)
+    d.line([(PX + 22, PY + 39), (PX + PW - 22, PY + 39)], fill=rgba(YEL, 160), width=1)
     for c, (title, _p) in enumerate(COLS):
         pass
     for wd in deck_widgets():
         if wd["kind"] == "knob":
             tracked(d, wd["x"] + CELL_W / 2, wd["y"] + 12, NAMES[wd["param"]], font(FONT_MED, 12), rgba(YEL), track=0.8)
             bg.alpha_composite(value_slot(CELL_W - 16, 20), (wd["x"] + 8, wd["y"] + CELL_H - 24))
-    tracked(d, PX + PW / 2, 592, "OURS   \u00b7   NOT ON THE PEDAL", font(FONT_MED, 12), rgba(YEL), track=1.2)
+    tracked(d, PX + PW / 2, PY + PH - 24, "OURS   \u00b7   NOT ON THE PEDAL", font(FONT_MED, 12), rgba(YEL), track=1.2)
     return bg
 
 
